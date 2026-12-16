@@ -115,6 +115,42 @@ header select{flex:1 1 auto;min-width:0;height:34px;border:0;border-radius:8px;p
 .np-un{font-size:12px;color:var(--sub);padding:6px 2px;min-height:60px}
 .np-un .big{font-size:13px;color:var(--ink);font-weight:600}
 .np-end{font-size:12px;padding:6px 2px;text-align:center}
+/* 上のパネル：次のカードを横にスワイプして先まで見る(最初は今までどおり次の1枚が左端。4枚目が少しのぞく) */
+.np-cards.sw{display:flex;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.np-cards.sw::-webkit-scrollbar{display:none}
+.np-cards.sw>.nc{flex:0 0 calc((100% - 9px)/3.4);scroll-snap-align:start}
+.np-cards.sw>.nc.first{flex-basis:calc((100% - 9px)*1.25/3.4)}
+.np-cards.sw>.nc.more{align-self:stretch;display:flex;align-items:center;justify-content:center;margin-bottom:14px;border:1px dashed var(--accent);border-radius:6px;font-size:11px;font-weight:700;line-height:1.3;color:var(--accent-d);cursor:pointer}
+.psz-s .np-cards.sw>.nc{flex-basis:40px}
+.psz-s .np-cards.sw>.nc.first,.psz-s .np-cards.sw>.nc.more{flex-basis:48px}
+.psz-s .np-cards.sw>.nc.more{font-size:9px}
+.psz-l .np-cards.sw>.nc{flex-basis:calc((100% - 18px)/3.4)}
+.psz-l .np-cards.sw>.nc.first{flex-basis:calc((100% - 18px)*1.25/3.4)}
+/* ★の枠をもう過ぎた筒：何枚前に何が出たか */
+.nstar.past{filter:saturate(.7);outline:1px dashed var(--rink);outline-offset:-2px;cursor:pointer}
+.nstar.past .ns-d b{font-size:14px}
+/* この先のレア一覧(配列表タブの「💎 レア一覧」) */
+.rv-sides{display:flex;gap:6px;margin-bottom:8px}
+.rv-head{font-size:13px;margin-bottom:2px}
+.rv-strip{position:relative;display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding:4px 2px 2px;-webkit-overflow-scrolling:touch}
+.rv-strip .nc{flex:0 0 72px;scroll-snap-align:start}
+.rv-strip .nc.out{opacity:.4}
+.rv-strip .nc-l{font-size:11px}
+h3.rv-t{font-size:14px;margin:4px 2px 6px}
+.rv-past{margin-bottom:8px}
+.rv-past .nstar{padding:6px;margin:0}
+.rv-past .nstar .thumb{flex-basis:34px}
+.rv-past .nstar .ns-1{font-size:13px}
+.rv-past .nstar .ns-2{font-size:12px}
+.rv-item{border-radius:10px;padding:6px 8px 2px;margin-bottom:6px;color:var(--rink);border:1px solid var(--chipline)}
+.rv-h{display:flex;align-items:baseline;gap:8px;font-size:13px;margin-bottom:2px}
+.rv-h b{font-size:15px}
+.rv-h .rv-d{margin-left:auto;font-weight:700;white-space:nowrap}
+.rv-item .prow{border-bottom:1px solid rgba(0,0,0,.12);padding:4px 0}
+.rv-item .prow:last-of-type{border-bottom:0}
+.rv-item .prow .nm small{font-size:11px}
+.rv-item .pr{flex:0 0 auto;font-weight:700;font-size:13px}
+.rv-avg{font-size:11px;text-align:right;padding:0 0 4px}
 
 /* カード画像 */
 .thumb{position:relative;aspect-ratio:5/7;border-radius:5px;overflow:hidden;border:1px solid var(--chipline);background:var(--surface2)}
@@ -287,6 +323,15 @@ body.noscroll{overflow:hidden}
   #next .np>.np-cards{grid-column:1;grid-row:2/span 2;grid-template-columns:64px 52px 52px;justify-content:start;margin-top:0}
   .psz-s #next .np>.np-cards{grid-template-columns:48px 40px 40px}
   .psz-l #next .np>.np-cards{grid-template-columns:88px 70px 70px}
+  #next .np>.np-cards.sw{width:192px}
+  #next .np>.np-cards.sw>.nc{flex-basis:52px}
+  #next .np>.np-cards.sw>.nc.first{flex-basis:64px}
+  .psz-s #next .np>.np-cards.sw{width:150px}
+  .psz-s #next .np>.np-cards.sw>.nc{flex-basis:40px}
+  .psz-s #next .np>.np-cards.sw>.nc.first{flex-basis:48px}
+  .psz-l #next .np>.np-cards.sw{width:262px}
+  .psz-l #next .np>.np-cards.sw>.nc{flex-basis:70px}
+  .psz-l #next .np>.np-cards.sw>.nc.first{flex-basis:88px}
   #next .np>.stats{grid-column:2;grid-row:2;margin-top:0}
   #next .np>.nstar{grid-column:2;grid-row:3}
 }
@@ -568,21 +613,23 @@ body.nodata #next,body.nodata #inbar,body.nodata main,body.nodata #tabbar,body.n
 
   <section class="tab" id="tab-table" hidden>
     <div class="tctl">
-      <button class="btn sm" id="syncBtn" data-act="sync"></button>
-      <button class="btn sm" id="alignBtn" data-act="align"></button>
-      <select id="rowFilter" aria-label="表示する枠">
+      <button class="btn sm" id="viewBtn" data-act="tblview" aria-label="配列表とレア一覧を切り替える"></button>
+      <button class="btn sm tonly" id="syncBtn" data-act="sync"></button>
+      <button class="btn sm tonly" id="alignBtn" data-act="align"></button>
+      <select id="rowFilter" class="tonly" aria-label="表示する枠">
         <option value="all">すべて表示</option>
         <option value="R">R以上だけ</option>
         <option value="PR">PR以上だけ</option>
         <option value="ER">ER・★だけ</option>
       </select>
-      <button class="btn sm" data-act="jump">目印へ</button>
-      <button class="btn sm" id="imgBtn" data-act="tblimg"></button>
-      <button class="btn sm" id="backBtn" data-act="tblback" aria-label="画像の表面・裏面を切り替える"></button>
-      <button class="btn sm" id="sizeBtn" data-act="imgsize" aria-label="カード画像の大きさ(小・中・大)"></button>
+      <button class="btn sm tonly" data-act="jump">目印へ</button>
+      <button class="btn sm tonly" id="imgBtn" data-act="tblimg"></button>
+      <button class="btn sm tonly" id="backBtn" data-act="tblback" aria-label="画像の表面・裏面を切り替える"></button>
+      <button class="btn sm tonly" id="sizeBtn" data-act="imgsize" aria-label="カード画像の大きさ(小・中・大)"></button>
     </div>
-    <div class="thead"><div class="th" id="thL"></div><div class="th" id="thR"></div></div>
-    <div class="tcols"><div class="tcol" id="colL"></div><div class="tcol" id="colR"></div></div>
+    <div class="thead tonly"><div class="th" id="thL"></div><div class="th" id="thR"></div></div>
+    <div class="tcols tonly"><div class="tcol" id="colL"></div><div class="tcol" id="colR"></div></div>
+    <div id="rareBox" hidden></div>
   </section>
 
   <section class="tab" id="tab-search" hidden>
@@ -1594,7 +1641,7 @@ function loadVisible(root) {
   const top = Math.max(r.top, 0) - 300, bottom = Math.min(r.bottom, innerHeight) + 300;
   root.querySelectorAll('img[data-src]:not([src])').forEach(im => {
     const b = im.getBoundingClientRect();
-    if (b.bottom > top && b.top < bottom && b.width) im.src = im.dataset.src;
+    if (b.bottom > top && b.top < bottom && b.width && b.right > -300 && b.left < innerWidth + 300) im.src = im.dataset.src;
   });
 }
 const lvQueued = new Set();
@@ -1671,11 +1718,45 @@ function statsHTML(set, arr, pos) {
   return `<div class="stats"><div>残り<b>${n.remain}</b></div>${cell('PRまで', 'r-PR', n.PR)}${cell('ERまで', 'r-ER', n.ER)}${cell('★まで', 'r-PRs', n.star)}</div>`;
 }
 
+/* ★の枠をもう過ぎた筒：その★が何枚目(何枚前)に出たか、何が出たか。
+   どの配列も★の枠は1か所。記録にその枚数目の★があればそのカード、なければ枠の候補(1種ならそのカード)。
+   ago は「何枚前」(いちばん最近出た1枚が1枚前)。ほかの人の枚数を待っている間は見込みの位置から数える(表示は「約」) */
+function starPastInfo(set, t) {
+  const arr = t.confirmed ? getArr(set, t.arrayId) : null;
+  if (!arr) return null;
+  let at = 0;
+  for (let i = Math.min(t.pos, arr.slots.length) - 1; i >= 0; i--) if (arr.slots[i].some(k => k.endsWith('★'))) { at = i + 1; break; }
+  if (!at) return null;
+  const slot = arr.slots[at - 1];
+  const e = t.entries.find(x => !x.cu && x.no && x.pos === at) || null;
+  const rk = e ? entryKey(e) : null;
+  const key = rk && slot.includes(rk) ? rk : null;
+  return { at, ago: t.pos - at + 1, slot, e, key, card: key || (slot.length === 1 ? slot[0] : null) };
+}
+function starPastHTML(set, t, side, m) {
+  m = m || M();
+  const p = starPastInfo(set, t);
+  if (!p) return '';
+  const yen = v => Math.round(v).toLocaleString() + '円';
+  const stars = p.slot.filter(k => k.endsWith('★'));
+  const rs = slotRarities(set, p.card ? [p.card] : p.slot);
+  let title, sub;
+  if (p.card) {
+    const c = set.byNo[splitKey(p.card).no];
+    title = `${shortNo(p.card)} ${c ? c.name : ''}`;
+    sub = `${p.at}枚目で出た・${yen(priceOf(set, p.card))}${p.key ? '' : '(記録なし)'}`;
+  } else {
+    title = (stars.length <= 4 ? stars.slice().sort().map(k => shortNo(k).replace('★', '')).join('/') + '★' : `★${stars.length}種`) + 'のどれか';
+    sub = `${p.at}枚目で出た・平均${yen(p.slot.reduce((s, k) => s + priceOf(set, k), 0) / p.slot.length)}`;
+  }
+  const pic = p.card ? thumbHTML(set, p.card, faceMode() === 'back') : `<div class="thumb multi" style="${bgStyle(rs)}"><div class="mtxt" style="font-size:10px">★<br>${p.slot.length}種</div></div>`;
+  return `<div class="nstar past" style="${bgStyle(rs)}" data-act="starpast" data-side="${side}">${pic}<div class="ns-t"><div class="ns-1">${esc(title)}</div><div class="ns-2">${esc(sub)}</div></div><div class="ns-d">★は${m.pend ? '約' : ''}<b>${p.ago}</b>枚前</div></div>`;
+}
 /* 上のパネル：次に出るパラレル(★)の画像・番号・名前・買取価格 */
 function nextStarHTML(set, t, side) {
   const n = nextStarInfo(set, t);
   if (!n) return '';
-  if (n.none) return '<div class="nstar none">この筒にはもう★なし</div>';
+  if (n.none) return starPastHTML(set, t, side || (t === M().tubes.L ? 'L' : 'R')) || '<div class="nstar none">この筒にはもう★なし</div>';
   const yen = v => Math.round(v).toLocaleString() + '円';
   const one = n.slot.length === 1;
   const rs = slotRarities(set, n.slot);
@@ -1706,6 +1787,9 @@ function renderNext() {
   el.hidden = !store.ui.nextOpen;
   if (!store.ui.nextOpen) return;
   const m = M(), set = S(m);
+  // 横にスワイプした位置は、目印が同じなら描き直しても保つ
+  const keep = {};
+  el.querySelectorAll('.np-cards.sw').forEach(s => { keep[s.dataset.sw] = { k: s.dataset.k, x: s.scrollLeft }; });
   el.innerHTML = ['L', 'R'].map(side => {
     const t = m.tubes[side], arr = getArr(set, t.arrayId);
     let body;
@@ -1721,9 +1805,9 @@ function renderNext() {
         // ほかの人の枚数を待っている間は、左右半々に出たとみなした「見込み」の位置から表示する(「タップで記録」は出さない)
         const pd = m.pend, sp = pendSplit(m), vp = effPos(m, side), vt = viewTube(m, side);
         const idx = [];
-        for (let i = vp; i < Math.min(vp + 3, arr.slots.length); i++) idx.push(i);
+        for (let i = vp; i < Math.min(vp + SWIPE_N, arr.slots.length); i++) idx.push(i);   // 横にスワイプして先まで見られる(最初は次の1枚が左端)
         // 「次」のカードをタップすると、表どおりに出たとして記録する
-        body = (idx.length ? `<div class="np-cards">${idx.map((i, j) => `<div class="nc ${j === 0 ? (pd ? 'first asm' : 'first') : ''}" ${j === 0 && !pd ? `data-act="recnext" data-side="${side}"` : ''}>${thumbHTML(set, arr.slots[i], faceArg())}${j === 0 && !pd ? '<span class="recb">タップで<br>記録</span>' : ''}<div class="nc-l">${j === 0 ? (pd ? '見込み ' : '次 ') : ''}${i + 1}枚目</div></div>`).join('')}</div>` : '<div class="np-end">見込みでは100枚目まで出ています</div>')
+        body = (idx.length ? `<div class="np-cards sw" data-sw="${side}" data-k="${t.cyl}:${t.arrayId}:${vp}">${idx.map((i, j) => `<div class="nc ${j === 0 ? (pd ? 'first asm' : 'first') : ''}" ${j === 0 && !pd ? `data-act="recnext" data-side="${side}"` : ''}>${thumbHTML(set, arr.slots[i], faceArg())}${j === 0 && !pd ? '<span class="recb">タップで<br>記録</span>' : ''}<div class="nc-l">${j === 0 ? (pd ? '見込み ' : '次 ') : ''}${i + 1}枚目</div></div>`).join('')}<div class="nc more" data-act="rareview" data-side="${side}">この先の<br>レア一覧<br>›</div></div>` : '<div class="np-end">見込みでは100枚目まで出ています</div>')
           + (pd ? `<div class="np-pend">👥 ほかの人${pd.n}枚のあと：半々と見て${vp - t.pos}枚先(0〜${pd.n}枚先のどれか)${sp.odd ? '・残り1枚は左右不明' : ''}</div>` : '')
           + statsHTML(set, arr, vp) + nextStarHTML(set, vt, side);
       }
@@ -1736,6 +1820,7 @@ function renderNext() {
     const short = t.confirmed && arr ? `配列${t.arrayId}` : (identify(m, side).known ? '未確定' : '');
     return `<div class="np ${store.ui.side === side ? 'sel' : store.ui.side === 'A' ? 'auto' : ''}" data-act="side" data-side="${side}"><div class="np-h"><b>${SIDE[side]}</b><span class="st">${esc(short)}</span><button class="step" data-act="step" data-side="${side}" data-d="-1" aria-label="1枚戻す">−1</button><button class="step" data-act="step" data-side="${side}" data-d="1" aria-label="1枚進める">＋1</button></div>${body}</div>`;
   }).join('');
+  el.querySelectorAll('.np-cards.sw').forEach(s => { const k = keep[s.dataset.sw]; if (k && k.k === s.dataset.k && k.x) s.scrollLeft = k.x; });
 }
 /* 買うかどうかの判定(上の帯に1行)。今すぐ上限まで買ったときの★の確率・期待値と、待つと上がるかで決める
    🟢 買い：期待値がプラス
@@ -2116,8 +2201,63 @@ function applyImgSize() {
   b.toggle('psz-s', p === 's'); b.toggle('psz-l', p === 'l');
 }
 const rowH = () => (tblImg() ? { s: 50, m: 62, l: 86 }[imgSize()] : 42);
+/* ---- この先のレア一覧(配列表タブの「💎 レア一覧」)----
+   筒ごとに、横にスクロールできるカードの列(出たカードは薄く、次のカードを枠で強調)と、
+   この先の PR 以上(PR・ER・★)の枠を「何枚目・あと何枚・候補のカード・買取価格」で並べる。
+   ほかの人の枚数を待っている間は、見込みの位置から数える(「約」) */
+const SWIPE_N = 30;      // 上のパネルで横にスワイプして見られる枚数
+function rareSide() { return (store.ui.rside || store.ui.side) === 'R' ? 'R' : 'L'; }
+function rareList(set, arr, from) {
+  const out = [];
+  for (let i = from; i < arr.slots.length; i++) {
+    const slot = arr.slots[i], rs = slotRarities(set, slot);
+    if (rs.some(r => (RANK[r] || 0) >= 2)) out.push({ at: i + 1, d: i + 1 - from, slot, rs });
+  }
+  return out;
+}
+function rareBodyHTML(m, side) {
+  const set = S(m), t = m.tubes[side], arr = getArr(set, t.arrayId);
+  const yen = v => Math.round(v).toLocaleString() + '円';
+  if (!t.confirmed || !arr) return `<div class="box hint" style="margin:0">${SIDE[side]}の配列が決まると、この先に出るカードと、PR・ER・★の一覧を出します。入力タブで出たカードを記録してください。</div>`;
+  if (t.catchup) return `<div class="box hint" style="margin:0">${SIDE[side]}は追いつき中です。今の位置が決まると表示します。</div>`;
+  const vp = effPos(m, side), pd = !!m.pend, from = Math.max(0, vp - 4);
+  const strip = arr.slots.slice(from).map((slot, j) => {
+    const at = from + j + 1, nx = at === vp + 1;
+    return `<div class="nc ${at <= vp ? 'out' : ''} ${nx ? 'first' : ''}">${thumbHTML(set, slot, faceMode() === 'back')}<div class="nc-l">${nx ? (pd ? '見込み ' : '次 ') : ''}${at}枚目</div></div>`;
+  }).join('');
+  let h = `<div class="box"><div class="rv-head"><b>${SIDE[side]}・配列${t.arrayId}</b>${t.cyl > 1 ? `(第${t.cyl}筒)` : ''}　${vp}枚目まで出た${pd ? '(見込み)' : ''}・残り${arr.slots.length - vp}枚</div>
+    <div class="rv-strip" data-k="${side}:${t.cyl}:${t.arrayId}:${vp}">${strip}</div>${pd ? `<div class="np-pend">👥 ほかの人${m.pend.n}枚のあと：左右半々に出たと見た位置から数えています</div>` : ''}</div>`;
+  const list = rareList(set, arr, vp), past = starPastHTML(set, viewTube(m, side), side, m);
+  h += `<h3 class="rv-t">この先の PR・ER・★：${list.length}枠</h3>` + (past ? `<div class="rv-past">${past}</div>` : '');
+  h += list.length ? list.map(x => {
+    const rows = x.slot.slice().sort((a, b) => (RANK[keyRarity(set, b)] || 0) - (RANK[keyRarity(set, a)] || 0) || a.localeCompare(b)).map(k => {
+      const c = set.byNo[splitKey(k).no];
+      return `<div class="prow">${cvThumb(set, k)}<div class="nm"><b>${esc(shortNo(k))}</b> ${esc(c ? c.name : '')}<br><small>${esc(keyRarity(set, k))}</small></div><span class="pr">${yen(priceOf(set, k))}</span></div>`;
+    }).join('');
+    const avg = x.slot.reduce((s, k) => s + priceOf(set, k), 0) / x.slot.length;
+    return `<div class="rv-item" style="${bgStyle(x.rs)}"><div class="rv-h"><b>${esc(x.rs.filter(r => (RANK[r] || 0) >= 2).join('/'))}</b><span>${x.at}枚目</span>${x.slot.length > 1 ? '<span>《ランダム》</span>' : ''}<span class="rv-d">${pd ? '約' : ''}あと${x.d}枚</span></div>${rows}${x.slot.length > 1 ? `<div class="rv-avg">${x.slot.length}種のどれか・平均${yen(avg)}</div>` : ''}</div>`;
+  }).join('') : '<div class="box hint">この筒には、この先 PR 以上のカードはありません。</div>';
+  if (t.next) h += `<p class="hint">100枚目のあとは、補充で見た配列${t.next.arrayId}の筒です。</p>`;
+  return h + '<p class="hint">「あと1枚」＝次に出ます。価格は買取の参考価格(期待値タブで入れた価格があればそちら)。🔍の付いた画像をタップすると大きく表示します。</p>';
+}
+function renderRare() {
+  const m = M(), side = rareSide(), box = $('#rareBox');
+  const old = box.querySelector('.rv-strip'), ok = old && old.dataset.k, ox = old ? old.scrollLeft : 0;
+  const st = s => { const t = m.tubes[s]; return t.catchup ? '追いつき中' : t.confirmed ? `配列${t.arrayId}・${effPos(m, s)}枚目${m.pend ? '(見込)' : ''}` : '未確定'; };
+  box.innerHTML = `<div class="rv-sides">${['L', 'R'].map(s => `<button class="seg ${s === side ? 'on' : ''}" data-act="rareside" data-side="${s}">${SIDE[s]}<small>${esc(st(s))}</small></button>`).join('')}</div>` + rareBodyHTML(m, side);
+  const sw = box.querySelector('.rv-strip');
+  if (!sw) return;
+  if (ok && ok === sw.dataset.k) sw.scrollLeft = ox;          // 同じ位置なら、スクロールした場所を保つ
+  else { const f = sw.querySelector('.nc.first'); sw.scrollLeft = f ? Math.max(0, f.offsetLeft - 82) : 0; }
+}
 function renderTable() {
   const m = M(), set = S(m);
+  const rv = store.ui.tview === 'rare';
+  $('#viewBtn').textContent = rv ? '☰ 配列表に戻す' : '💎 レア一覧';
+  $('#viewBtn').classList.toggle('on', rv);
+  document.querySelectorAll('#tab-table .tonly').forEach(x => { x.hidden = rv; });
+  $('#rareBox').hidden = !rv;
+  if (rv) { renderRare(); return; }
   $('#imgBtn').textContent = '画像：' + (tblImg() ? 'オン' : 'オフ');
   $('#imgBtn').classList.toggle('on', tblImg());
   $('#backBtn').hidden = !tblImg();
@@ -3033,7 +3173,7 @@ function manualHTML() {
         <div class="mcorow">${co(3)}</div>
         <div class="stats"><div>残り<b>64</b></div><div class="r-PR">PRまで<b>4</b></div><div class="r-ER">ERまで<b>19</b></div><div class="r-PRs">★まで<b>37</b></div></div><div class="mcorow">${co(4)}</div>
         <div class="nstar r-PRs" style="background:var(--PRs)"><div class="ns-t"><div class="ns-1">E1-36★ ○○カチューシャ</div><div class="ns-2">73枚目・5,500円</div></div><div class="ns-d">あと<b>37</b></div></div><div class="mcorow">${co(5)}</div></div>`)}
-      <ol class="mco"><li>筒の名前と、確定した配列。パネルをタップすると、入力する筒をこちらに切り替えます</li><li>記録はせずに、目印(どこまで出たか)だけを1枚戻す・進める</li><li>次に出るカードと、その次の2枚。<b>「次」のカードをタップすると、表どおりに出たとして記録</b>します</li><li>この筒の残り枚数と、次の PR・ER・★ が出るまでの枚数(「あと1」＝次に出る)</li><li>次に出る★と、その買取の参考価格。タップすると★の詳細(→<a data-act="mango" data-sec="star">★のチャンス</a>)</li></ol>
+      <ol class="mco"><li>筒の名前と、確定した配列。パネルをタップすると、入力する筒をこちらに切り替えます</li><li>記録はせずに、目印(どこまで出たか)だけを1枚戻す・進める</li><li>次に出るカードと、その次の2枚。<b>「次」のカードをタップすると、表どおりに出たとして記録</b>します。<b>横にスワイプ</b>すると30枚先まで見られます(目印は動きません)。いちばん右の「この先のレア一覧」で、配列表タブのレア一覧を開きます</li><li>この筒の残り枚数と、次の PR・ER・★ が出るまでの枚数(「あと1」＝次に出る)</li><li>次に出る★と、その買取の参考価格。タップすると★の詳細(→<a data-act="mango" data-sec="star">★のチャンス</a>)。★の枠をもう過ぎた筒では、★が<b>何枚前(何枚目)に出たか</b>と、出たカード(記録がなければ候補)を出します。タップで候補と価格の一覧</li></ol>
       <p class="hint">カードの色はレアリティです：N 白、R グレー、PR 黄、ER 水色、PR★ ピンク、ER★ 紫。《ランダム》は「このうちのどれか1枚」が出る枠です。</p>`],
     ['input', 'カードを記録する', `
       ${fig(`<div class="minbar"><span class="mseg">左筒<small>配列3・15</small></span><span class="mseg on">自動<small>左右を判定</small></span><span class="mseg">右筒<small>未確定</small></span><span class="mseg sq">★<small>パラレル</small></span><span class="mseg sq">⌨<small>テンキー</small></span></div>`)}
@@ -3092,6 +3232,7 @@ function manualHTML() {
       <li>列の上の欄で、表示する配列を左右自由に変えられます。カードをタップすると、そこに目印を付けられます。</li>
       <li><b>画像：オン／オフ</b>：各行にカード画像を出すかどうか。オフにすると1画面に多くの行が入ります。</li>
       <li><b>🔄 表面／裏面／両面</b>：押すたびに「表面 → 裏面 → 両面(表と裏を並べる)」と切り替わります。入力タブのカード一覧・上のパネルの「次」のカード・配列表で共通の設定で、どこで押しても全部が切り替わります。</li>
+      <li><b>💎 レア一覧</b>：表のかわりに、筒ごとの「この先」を出します。上に左筒・右筒の切り替え、その下に横にスクロールできるカードの列(出たカードは薄く、次のカードは枠つき)、さらに下に、この先の PR・ER・★の枠を「何枚目・あと何枚・候補のカード・買取価格」で並べます。《ランダム》の枠は候補を全部と平均の価格。★をもう過ぎた筒は、何枚前に何が出たかも出します。「☰ 配列表に戻す」で元の表に戻ります。上のパネルの右端の「この先のレア一覧」からも開けます。</li>
       <li><b>カードの裏</b>：行をタップして出る画面で、🔍の付いたカード画像をタップすると大きく表示します。「裏を見る」(またはカードをタップ)で裏返せます。検索タブや★の詳細のカード画像からも開けます。</li></ul>`],
     ['search', '検索タブ', `<p>番号(「29」「1-29」「E1-29」「35★」)や名前で探すと、そのカードが12配列それぞれの<b>何枚目に</b>あるかを一覧にします。ほしいカードがどの配列のどのあたりにあるかを調べるときに使います。</p>`],
     ['ev', '期待値タブ(並ぶ位置)', `
@@ -3505,6 +3646,27 @@ const ACT = {
     const next = { front: true, back: 'both', both: false }[faceMode()];        // 表面 → 裏面 → 両面 → 表面
     store.ui.back = next; saveUI(); render(true);
     toast({ front: 'カード画像を表面に戻しました', back: 'カード画像を裏面にしました(入力・次のカード・配列表)', both: 'カード画像を表と裏の両面で並べました' }[faceMode()]);
+  },
+  tblview() {
+    store.ui.tview = store.ui.tview === 'rare' ? 'table' : 'rare'; saveUI(); render();
+    if (store.ui.tview !== 'rare') requestAnimationFrame(() => { sizeCols(); jumpToMarker(); });
+  },
+  rareview(d) { store.ui.tview = 'rare'; store.ui.rside = d.side; saveUI(); ACT.tab({ tab: 'table' }); },
+  rareside(d) { store.ui.rside = d.side; saveUI(); render(); },
+  /* ★の枠をもう過ぎた筒：何枚目に何が出たか */
+  starpast(d) {
+    const m = M(), set = S(m), t = viewTube(m, d.side), p = starPastInfo(set, t);
+    if (!p) return;
+    const yen = v => Math.round(v).toLocaleString() + '円';
+    const est = m.pend && p.at > m.tubes[d.side].pos;
+    const rows = p.slot.slice().sort().map(k => { const c = set.byNo[splitKey(k).no]; return `<div class="prow">${cvThumb(set, k)}<div class="nm"><b>${esc(k)}</b> ${esc(keyRarity(set, k))}${k === p.key ? '<span class="tag">出たカード</span>' : ''}<br>${esc(c ? c.name : '')}</div><b>${yen(priceOf(set, k))}</b></div>`; }).join('');
+    const rec = p.e ? `記録：${esc(entryKey(p.e))}${p.e.mine ? '(自分の分)' : ''}${p.e.ts ? '・' + esc(fmtTime(p.e.ts)) : ''}${p.key ? '' : '(この枠のカードと合いません)'}。`
+      : est ? 'ほかの人の枚数から見た見込みでは、もう出ています(ほかの人が引いたかもしれません)。' : 'この枚数目の記録がないので、どれが出たかはわかりません。';
+    $('#sheetP').innerHTML = `<div style="font-weight:700">${SIDE[d.side]}・配列${t.arrayId}の★は${p.at}枚目(${m.pend ? '約' : ''}${p.ago}枚前に出ました)</div>
+      <div class="hint" style="margin-top:2px">${rec}${p.slot.length > 1 ? `この枠は《ランダム》で、${p.slot.length}種のどれか1枚です。` : ''}どの配列も★の枠は1か所なので、この筒からはもう★は出ません。</div>
+      <div style="max-height:40vh;overflow:auto">${rows}</div>
+      <button class="btn" data-act="closesheet">閉じる</button>`;
+    $('#sheet').hidden = false;
   },
   tblimg() { store.ui.tblImg = !tblImg(); saveUI(); renderTable(); requestAnimationFrame(() => jumpToMarker()); },
   manual(d) { openManual(d && d.sec); },
@@ -4307,6 +4469,28 @@ function runSelfTest() {
     const okF = f.tubes.L.confirmed && f.tubes.L.arrayId === 3 && !f.tubes.L.catchup && !f.tubes.L.history.length && guessCands(f, 'L', 1)[0].end === 16;
     store.ui.relost = keep;
     log(okA && okB && okC && okD && okE && okF,`見失ったら自動で探し直す：配列3の13枚目のあと ${j1}・${j1 + 1}枚目 → 同じ配列の${a.tubes.L.pos}枚目に合わせた「${am2}」／配列7の${j2}枚目から → 配列7の${b.tubes.L.pos}枚目に特定し直し(前の4枚は履歴)「${bm}」／1枚だけ違う・オフ → 確定のまま／自動の追いつきをやめると元の位置に戻る／余分な1枚だけなら探し直さない(${[okA, okB, okC, okD, okE, okF].map(x => x ? '○' : '×').join('')})`);
+  }
+  // 8k. この先のレア一覧・★が過ぎた筒(2026-12-16)
+  {
+    const arr3 = getArr(set, 3), m = tm(); [10, 11, 12, 13].forEach(i => rec(m, 'L', slotOf(3, i)[0]));
+    const t = m.tubes.L, list = rareList(set, arr3, t.pos);
+    const exp = arr3.slots.slice(t.pos).filter(sl => slotRarities(set, sl).some(r => (RANK[r] || 0) >= 2)).length;
+    const okList = list.length === exp && list.every(x => x.d === x.at - t.pos && x.at > t.pos) && list.some(x => x.rs.some(r => r.endsWith('★')));
+    const okHtml = (rareBodyHTML(m, 'L').match(/class="rv-item/g) || []).length === exp;
+    const sAt = arr3.slots.findIndex(sl => sl.some(k => k.endsWith('★'))) + 1;
+    const before = starPastInfo(set, t);
+    // ★の枠の1つ前まで進めて、★と、そのあと3枚を記録
+    const m2 = tm(); coreConfirm(m2, 'L', 3, sAt - 1);
+    const sk = arr3.slots[sAt - 1].find(k => k.endsWith('★')), sp = splitKey(sk);
+    coreRecord(m2, 'L', sp.no, sp.star);
+    for (let j = 1; j <= 3 && sAt + j <= arr3.slots.length - 1; j++) { const x = splitKey(arr3.slots[sAt - 1 + j][0]); coreRecord(m2, 'L', x.no, x.star); }
+    const p = starPastInfo(set, m2.tubes.L);
+    const okPast = p && p.at === sAt && p.ago === m2.tubes.L.pos - sAt + 1 && p.key === sk && nextStarInfo(set, m2.tubes.L).none && starPastHTML(set, m2.tubes.L, 'L', m2).includes(`<b>${p.ago}</b>枚前`);
+    // 記録なしで★の枠を過ぎた(＋1で進めた)ときは、枠の候補
+    const m3 = tm(); coreConfirm(m3, 'L', 3, sAt + 2);
+    const p3 = starPastInfo(set, m3.tubes.L);
+    const okNoRec = p3 && p3.at === sAt && !p3.key && p3.ago === 3 && (p3.slot.length > 1 ? !p3.card : p3.card === p3.slot[0]);
+    log(okList && okHtml && okPast && okNoRec && (sAt <= 13 || !before), `この先のレア一覧・過ぎた★：配列3の13枚目から PR以上 ${list.length}枠／★の枠は${sAt}枚目、${m2.tubes.L.pos}枚目まで出て「${p ? p.ago : '?'}枚前に出た(記録どおり)」、記録なしは候補${p3 ? p3.slot.length : '?'}種(${[okList, okHtml, okPast, okNoRec].map(x => x ? '○' : '×').join('')})`);
   }
   // 9. 全件：どこから入れても正しい答えが候補に残り、何枚で1つに決まるか
   {
