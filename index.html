@@ -118,6 +118,8 @@ header select{flex:1 1 auto;min-width:0;height:34px;border:0;border-radius:8px;p
 /* 上のパネル：次のカードを横にスワイプして先まで見る(最初は今までどおり次の1枚が左端。4枚目が少しのぞく) */
 .np-cards.sw{display:flex;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .np-cards.sw::-webkit-scrollbar{display:none}
+.np-cards.sw{position:relative}
+.np-cards.sw>.nc.out{opacity:.45}
 .np-cards.sw>.nc{flex:0 0 calc((100% - 9px)/3.4);scroll-snap-align:start}
 .np-cards.sw>.nc.first{flex-basis:calc((100% - 9px)*1.25/3.4)}
 .np-cards.sw>.nc.more{align-self:stretch;display:flex;align-items:center;justify-content:center;margin-bottom:14px;border:1px dashed var(--accent);border-radius:6px;font-size:11px;font-weight:700;line-height:1.3;color:var(--accent-d);cursor:pointer}
@@ -1865,9 +1867,10 @@ function renderNext() {
         // ほかの人の枚数を待っている間は、左右半々に出たとみなした「見込み」の位置から表示する(「タップで記録」は出さない)
         const pd = m.pend, sp = pendSplit(m), vp = effPos(m, side), vt = viewTube(m, side);
         const idx = [];
-        for (let i = vp; i < Math.min(vp + SWIPE_N, arr.slots.length); i++) idx.push(i);   // 横にスワイプして先まで見られる(最初は次の1枚が左端)
+        // 横にスワイプして、先(30枚)にも、目印より前(出たカード、30枚)にも動かせる。最初は次の1枚が左端
+        for (let i = Math.max(0, vp - SWIPE_BACK); i < Math.min(vp + SWIPE_N, arr.slots.length); i++) idx.push(i);
         // 「次」のカードをタップすると、表どおりに出たとして記録する
-        body = (idx.length ? `<div class="np-cards sw" data-sw="${side}" data-k="${t.cyl}:${t.arrayId}:${vp}">${idx.map((i, j) => `<div class="nc ${j === 0 ? (pd ? 'first asm' : 'first') : ''}" ${j === 0 && !pd ? `data-act="recnext" data-side="${side}"` : ''}>${thumbHTML(set, arr.slots[i], faceArg())}${j === 0 && !pd ? '<span class="recb">タップで<br>記録</span>' : ''}<div class="nc-l">${j === 0 ? (pd ? '見込み ' : '次 ') : ''}${i + 1}枚目</div></div>`).join('')}<div class="nc more" data-act="rareview" data-side="${side}">この先の<br>レア一覧<br>›</div></div>` : '<div class="np-end">見込みでは100枚目まで出ています</div>')
+        body = (vp < arr.slots.length ? `<div class="np-cards sw" data-sw="${side}" data-k="${t.cyl}:${t.arrayId}:${vp}">${idx.map(i => [i, i - vp]).map(([i, j]) => `<div class="nc ${j === 0 ? (pd ? 'first asm' : 'first') : j < 0 ? 'out' : ''}" ${j === 0 && !pd ? `data-act="recnext" data-side="${side}"` : ''}>${thumbHTML(set, arr.slots[i], faceArg())}${j === 0 && !pd ? '<span class="recb">タップで<br>記録</span>' : ''}<div class="nc-l">${j === 0 ? (pd ? '見込み ' : '次 ') : ''}${i + 1}枚目</div></div>`).join('')}<div class="nc more" data-act="rareview" data-side="${side}">この先の<br>レア一覧<br>›</div></div>` : '<div class="np-end">見込みでは100枚目まで出ています</div>')
           + (pd ? `<div class="np-pend">👥 ほかの人${pd.n}枚のあと：半々と見て${vp - t.pos}枚先(0〜${pd.n}枚先のどれか)${sp.odd ? '・残り1枚は左右不明' : ''}</div>` : '')
           + statsHTML(set, arr, vp) + nextStarHTML(set, vt, side) + nextGoodHTML(set, vt, side, m);
       }
@@ -1880,7 +1883,12 @@ function renderNext() {
     const short = t.confirmed && arr ? `配列${t.arrayId}` : (identify(m, side).known ? '未確定' : '');
     return `<div class="np ${store.ui.side === side ? 'sel' : store.ui.side === 'A' ? 'auto' : ''}" data-act="side" data-side="${side}"><div class="np-h"><b>${SIDE[side]}</b><span class="st">${esc(short)}</span><button class="step" data-act="step" data-side="${side}" data-d="-1" aria-label="1枚戻す">−1</button><button class="step" data-act="step" data-side="${side}" data-d="1" aria-label="1枚進める">＋1</button></div>${body}</div>`;
   }).join('');
-  el.querySelectorAll('.np-cards.sw').forEach(s => { const k = keep[s.dataset.sw]; if (k && k.k === s.dataset.k && k.x) s.scrollLeft = k.x; });
+  el.querySelectorAll('.np-cards.sw').forEach(s => {
+    const k = keep[s.dataset.sw];
+    if (k && k.k === s.dataset.k) { s.scrollLeft = k.x; return; }
+    const f = s.querySelector('.nc.first');           // 目印が変わったら、次の1枚を左端に
+    s.scrollLeft = f ? f.offsetLeft : 0;
+  });
 }
 /* 買うかどうかの判定(上の帯に1行)。今すぐ上限まで買ったときの★の確率・期待値と、待つと上がるかで決める
    🟢 買い：期待値がプラス
@@ -2265,7 +2273,8 @@ const rowH = () => (tblImg() ? { s: 50, m: 62, l: 86 }[imgSize()] : 42);
    筒ごとに、横にスクロールできるカードの列(出たカードは薄く、次のカードを枠で強調)と、
    この先の PR 以上(PR・ER・★)の枠を「何枚目・あと何枚・候補のカード・買取価格」で並べる。
    ほかの人の枚数を待っている間は、見込みの位置から数える(「約」) */
-const SWIPE_N = 30;      // 上のパネルで横にスワイプして見られる枚数
+const SWIPE_N = 30;      // 上のパネルで横にスワイプして見られる枚数(先)
+const SWIPE_BACK = 30;   // 同じく、目印より前(出たカード)
 function rareSide() { return (store.ui.rside || store.ui.side) === 'R' ? 'R' : 'L'; }
 function rareList(set, arr, from) {
   const out = [];
@@ -2280,7 +2289,7 @@ function rareBodyHTML(m, side) {
   const yen = v => Math.round(v).toLocaleString() + '円';
   if (!t.confirmed || !arr) return `<div class="box hint" style="margin:0">${SIDE[side]}の配列が決まると、この先に出るカードと、PR・ER・★の一覧を出します。入力タブで出たカードを記録してください。</div>`;
   if (t.catchup) return `<div class="box hint" style="margin:0">${SIDE[side]}は追いつき中です。今の位置が決まると表示します。</div>`;
-  const vp = effPos(m, side), pd = !!m.pend, from = Math.max(0, vp - 4);
+  const vp = effPos(m, side), pd = !!m.pend, from = Math.max(0, vp - SWIPE_BACK);
   const strip = arr.slots.slice(from).map((slot, j) => {
     const at = from + j + 1, nx = at === vp + 1;
     return `<div class="nc ${at <= vp ? 'out' : ''} ${nx ? 'first' : ''}">${thumbHTML(set, slot, faceMode() === 'back')}<div class="nc-l">${nx ? (pd ? '見込み ' : '次 ') : ''}${at}枚目</div></div>`;
@@ -2310,7 +2319,7 @@ function rareColParts(m, side) {
   const head = `<div class="rv2-h"><b>${SIDE[side]}</b>${t.confirmed && arr ? ` 配列${t.arrayId}${t.cyl > 1 ? `(第${t.cyl}筒)` : ''}` : ''}`;
   if (!t.confirmed || !arr) return { ok: false, top: `<div class="rv2-top">${head}</div><div class="hint rv2-msg">配列が決まると表示します。入力タブで出たカードを記録してください。</div></div>`, items: [] };
   if (t.catchup) return { ok: false, top: `<div class="rv2-top">${head}</div><div class="hint rv2-msg">追いつき中です。今の位置が決まると表示します。</div></div>`, items: [] };
-  const vp = effPos(m, side), pd = !!m.pend, from = Math.max(0, vp - 2);
+  const vp = effPos(m, side), pd = !!m.pend, from = Math.max(0, vp - SWIPE_BACK);
   const strip = arr.slots.slice(from).map((slot, j) => {
     const at = from + j + 1, nx = at === vp + 1;
     return `<div class="nc ${at <= vp ? 'out' : ''} ${nx ? 'first' : ''}">${thumbHTML(set, slot, faceMode() === 'back')}<div class="nc-l">${nx ? (pd ? '見込' : '次') : ''}${at}</div></div>`;
@@ -3279,7 +3288,7 @@ function manualHTML() {
         <div class="mcorow">${co(3)}</div>
         <div class="stats"><div>残り<b>64</b></div><div class="r-PR">PRまで<b>4</b></div><div class="r-ER">ERまで<b>19</b></div><div class="r-PRs">★まで<b>37</b></div></div><div class="mcorow">${co(4)}</div>
         <div class="nstar r-PRs" style="background:var(--PRs)"><div class="ns-t"><div class="ns-1">E1-36★ ○○カチューシャ</div><div class="ns-2">73枚目・5,500円</div></div><div class="ns-d">あと<b>37</b></div></div><div class="mcorow">${co(5)}</div></div>`)}
-      <ol class="mco"><li>筒の名前と、確定した配列。パネルをタップすると、入力する筒をこちらに切り替えます</li><li>記録はせずに、目印(どこまで出たか)だけを1枚戻す・進める</li><li>次に出るカードと、その次の2枚。<b>「次」のカードをタップすると、表どおりに出たとして記録</b>します。<b>横にスワイプ</b>すると30枚先まで見られます(目印は動きません)。いちばん右の「この先のレア一覧」で、配列表タブのレア一覧を開きます</li><li>この筒の残り枚数と、次の PR・ER・★ が出るまでの枚数(「あと1」＝次に出る)</li><li>次に出る★と、その買取の参考価格。タップすると★の詳細(→<a data-act="mango" data-sec="star">★のチャンス</a>)。★の枠をもう過ぎた筒では、★が<b>何枚前(何枚目)に出たか</b>と、出たカード(記録がなければ候補)を<b>グレー</b>で出します(これから出る★と見分けるため)。タップで候補と価格の一覧。その下の行は、<b>次の PR・ER</b>(★を除いていちばん近い1枠。★が残っている筒でも出ます)。タップで候補と価格</li></ol>
+      <ol class="mco"><li>筒の名前と、確定した配列。パネルをタップすると、入力する筒をこちらに切り替えます</li><li>記録はせずに、目印(どこまで出たか)だけを1枚戻す・進める</li><li>次に出るカードと、その次の2枚。<b>「次」のカードをタップすると、表どおりに出たとして記録</b>します。<b>横にスワイプ</b>すると30枚先まで、右へ戻すと出たカード(薄い色、30枚前まで)も見られます(目印は動きません。目印が進むと次の1枚が左端に戻ります)。いちばん右の「この先のレア一覧」で、配列表タブのレア一覧を開きます</li><li>この筒の残り枚数と、次の PR・ER・★ が出るまでの枚数(「あと1」＝次に出る)</li><li>次に出る★と、その買取の参考価格。タップすると★の詳細(→<a data-act="mango" data-sec="star">★のチャンス</a>)。★の枠をもう過ぎた筒では、★が<b>何枚前(何枚目)に出たか</b>と、出たカード(記録がなければ候補)を<b>グレー</b>で出します(これから出る★と見分けるため)。タップで候補と価格の一覧。その下の行は、<b>次の PR・ER</b>(★を除いていちばん近い1枠。★が残っている筒でも出ます)。タップで候補と価格</li></ol>
       <p class="hint">カードの色はレアリティです：N 白、R グレー、PR 黄、ER 水色、PR★ ピンク、ER★ 紫。《ランダム》は「このうちのどれか1枚」が出る枠です。</p>`],
     ['input', 'カードを記録する', `
       ${fig(`<div class="minbar"><span class="mseg">左筒<small>配列3・15</small></span><span class="mseg on">自動<small>左右を判定</small></span><span class="mseg">右筒<small>未確定</small></span><span class="mseg sq">★<small>パラレル</small></span><span class="mseg sq">⌨<small>テンキー</small></span></div>`)}
